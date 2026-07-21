@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  SELLER
+  RENTER
+  AGENT
+  BUILDER
+  ADMIN
+}
+
+enum PropertyStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id              String     @id @default(cuid())
+  name            String
+  email           String     @unique
+  passwordHash    String
+  phone           String?
+  role            Role       @default(BUYER)
+  isVerifiedAgent Boolean    @default(false)
+  city            String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  properties      Property[]
+  favorites       Favorite[]
+  leadsAsBuyer    Lead[]     @relation("BuyerLeads")
+  reviews         Review[]
+}
+
+model Property {
+  id            String          @id @default(cuid())
+  title         String
+  description   String
+  type          String
+  listingType   String
+  bhk           String?
+  price         Int
+  areaSqft      Int
+  city          String
+  locality      String
+  address       String?
+  lat           Float?
+  lng           Float?
+  floor         String?
+  facing        String?
+  amenities     String[]        @default([])
+  possessionStatus String?      // e.g. "Ready to Move" | "Dec 2026" | "Under Construction"
+  status        PropertyStatus  @default(PENDING)
+  reraNumber    String?
+  isFeatured    Boolean         @default(false)
+  aiScore       Int?
+  rentalYield   Float?
+  priceForecast Json?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  owner         User            @relation(fields: [ownerId], references: [id])
+  ownerId       String
+
+  images        PropertyImage[]
+  favorites     Favorite[]
+  leads         Lead[]
+  reviews       Review[]
+
+  @@index([city, type, listingType, price])
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  url        String
+  publicId   String?
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model Lead {
+  id         String   @id @default(cuid())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  buyer      User?    @relation("BuyerLeads", fields: [buyerId], references: [id])
+  buyerId    String?
+  name       String
+  phone      String
+  message    String?
+  source     String   @default("SITE")
+  createdAt  DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model City {
+  id            String  @id @default(cuid())
+  name          String  @unique
+  imageUrl      String?
+  growthRate    Float   @default(0)
+  propertyCount Int     @default(0)
+}
