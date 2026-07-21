@@ -10,7 +10,13 @@ async function bootstrap() {
   app.use(cookieParser());
   // credentials:true + an explicit origin (not "*") is required for the httpOnly auth
   // cookie to be sent/received cross-origin between the frontend and this API.
-  app.enableCors({ origin: process.env.CLIENT_URL || "http://localhost:3000", credentials: true });
+  app.enableCors({
+    origin: [
+      "http://localhost:3000",
+      process.env.CLIENT_URL,
+    ],
+    credentials: true,
+  });
   app.setGlobalPrefix("api");
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true })
